@@ -44,10 +44,10 @@ function openCropTab(image, tab) {
   chrome.tabs.create({ url: 'crop.html', index: tab ? tab.index + 1 : undefined });
 }
 
-function flashBadge(text) {
-  chrome.action.setBadgeBackgroundColor({ color: '#d93025' });
+function flashBadge(text, color = '#d93025', ms = 2500) {
+  chrome.action.setBadgeBackgroundColor({ color });
   chrome.action.setBadgeText({ text });
-  setTimeout(() => chrome.action.setBadgeText({ text: '' }), 2500);
+  setTimeout(() => chrome.action.setBadgeText({ text: '' }), ms);
 }
 
 async function ensureOffscreen() {
@@ -75,9 +75,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'ocr':
         await ensureOffscreen();
         return chrome.runtime.sendMessage({ target: 'offscreen', type: 'ocr', image: msg.image });
-      case 'copy':
+      case 'copy': {
         await ensureOffscreen();
-        return chrome.runtime.sendMessage({ target: 'offscreen', type: 'copy', text: msg.text });
+        const res = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'copy', text: msg.text });
+        if (res && res.ok) flashBadge('✓', '#188038', 1000);
+        return res;
+      }
       case 'get-pending-image': {
         const img = pendingImage;
         pendingImage = null;

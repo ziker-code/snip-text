@@ -180,7 +180,7 @@
     if (!state || !state.drag) return;
     const r = selRect();
     state.drag = null;
-    if (r.width < MIN_SIZE || r.height < MIN_SIZE) { resetSelection(); return; }
+    if (r.width < MIN_SIZE || r.height < MIN_SIZE) { closeAll(); return; }
     finish(r);
   }
 
@@ -251,7 +251,8 @@
       window.removeEventListener('resize', onResize);
       window.removeEventListener('keydown', onKey, true);
     } else {
-      resetSelection();
+      state.overlay.hidden = true;
+      window.removeEventListener('keydown', onKey, true);
     }
 
     const toast = showToast('Membaca teks…', 'busy');
@@ -265,6 +266,7 @@
       if (!text) return toast.done('Tidak ada teks terbaca', 'warn');
       const res = await sendBg({ type: 'copy', text });
       if (res && res.ok === false) throw new Error('clipboard menolak');
+      if (STANDALONE) return window.close(); // tanda ✓ muncul di ikon ekstensi
       toast.done(`Tersalin ✓  ${text.length} karakter`, 'ok');
     } catch (e) {
       toast.done('Gagal: ' + (e.message || e), 'warn');
@@ -284,9 +286,10 @@
           t.classList.add('hide');
           setTimeout(() => {
             t.remove();
-            if (!STANDALONE && root && !root.querySelector('.toast, .overlay')) teardown();
-          }, 300);
-        }, kind2 === 'ok' ? 1400 : 2500);
+            if (STANDALONE) window.close();
+            else if (root && !root.querySelector('.toast, .overlay')) teardown();
+          }, 200);
+        }, kind2 === 'ok' ? 800 : 1300);
       }
     };
   }
@@ -298,14 +301,14 @@
     .overlay { position: fixed; inset: 0; cursor: crosshair; pointer-events: auto; user-select: none; }
     .overlay.standalone { background: #1b1b1f; }
     .shot { position: absolute; display: block; }
-    .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
-    .sel { position: absolute; outline: 2px solid #4f8cff; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); }
+    .dim { display: none; }
+    .sel { position: absolute; outline: 2px solid #4f8cff; box-shadow: 0 0 0 1px rgba(255,255,255,.9); }
     .size { position: absolute; padding: 2px 6px; font-size: 11px; color: #fff; background: #4f8cff; border-radius: 4px; }
     .hint { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); padding: 8px 14px;
       font-size: 13px; color: #fff; background: rgba(20,20,24,.85); border-radius: 999px; pointer-events: none; }
-    .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); padding: 9px 16px;
+    .toast { position: fixed; right: 20px; bottom: 20px; padding: 8px 14px;
       border-radius: 999px; font-size: 13px; color: #fff; background: rgba(20,20,24,.9); pointer-events: none;
-      box-shadow: 0 6px 20px rgba(0,0,0,.25); transition: opacity .3s; white-space: pre; }
+      box-shadow: 0 6px 20px rgba(0,0,0,.25); transition: opacity .2s; white-space: pre; }
     .toast.ok { background: #188038; }
     .toast.warn { background: #b06000; }
     .toast.hide { opacity: 0; }
